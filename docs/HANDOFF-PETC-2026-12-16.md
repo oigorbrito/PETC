@@ -1,0 +1,287 @@
+# PETC — Handoff de arquitetura e avaliação do CodeAF
+
+**Retomada em 16/12/2026.** Começar pela V0 no WSL. O piloto segue com 0 de 12 execuções. A auditoria abaixo prevalece sobre os valores históricos do DeepSWE. A economia do senior-dev segue sem comprovação.
+
+Para separar especialização de coordenação, comparar exec com senior-dev e depois senior-dev com do. A proposta de usar Pi como executor sob coordenação do CodeAF em várias tarefas ou repositórios continua como hipótese. Verificar suporte e necessidade antes de propor um adaptador.
+
+## Histórico de decisões
+
+**Data:** 16 de dezembro de 2026\
+**Escopo:** projeto PETC, repositório [https://github.com/oigorbrito/PETC](https://github.com/oigorbrito/PETC)\
+**Estado:** investigação estratégica inicial encerrada; seleção de harness e arquitetura vencedora pendentes. Handoff anterior baseado no projeto externo suspenso.
+
+## 1. Mandato do projeto
+
+Entregar um ambiente real de engenharia de software assistida por IA, utilizável e sustentável, que maximize a qualidade das entregas, a capacidade de resolução, a eficiência de inferência e a produtividade, reduzindo retrabalho, custo total e intervenção humana. Windows/WSL; preferência por OpenAI e Anthropic, sem exclusividade de provedor.
+
+PETC é um projeto novo, independente. Não consultar outros projetos, repositórios pessoais, arquivos ou conversas externas ao escopo sem autorização explícita. Não importar decisões, requisitos, código, arquitetura, protocolos ou conclusões de outros projetos. A semelhança temática não autoriza continuidade. Referências externas públicas, benchmarks, documentação oficial, código upstream e literatura são admissíveis. O próprio PETC deverá ter suas evidências e critérios de aceitação.
+
+Pesquisa é instrumento de decisão, não produto. Reutilizar tecnologias existentes quando satisfizerem requisitos e demonstrarem benefício; não criar infraestrutura, forks ou integrações próprias sem necessidade concreta. Não gerar despesas de inferência adicionais sem autorização. Não realizar ações destrutivas nem alterar configurações globais.
+
+## 2. Recuperação das conclusões históricas
+
+Base: registro consolidado `PETC_chat.txt` produzido na discussão do PETC (não é uma transcrição integral literal), particularmente etapas 08, 11, 12, 15, 26, 27 e 38, e a sequência posterior do chat. Não foram consultados outros repositórios pessoais para este handoff. Números e links históricos não foram revalidados externamente nesta consolidação.
+
+Na etapa 26, a redação registrada foi: "Finalistas: harness+Git+CI; harness+Nomos; AgentField+harness. CodeAF permanece concorrente de consolidação." Na etapa posterior de protocolo, o CodeAF nativo foi explicitado como quarta configuração concorrente. Isso não representa quatro vencedores nem aprovação para instalar as quatro configurações.
+
+| ID | Arquitetura                                                     | Papel / decisão histórica                                                                             |
+| -- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| A  | Harness + Git + testes + CI                                     | Controle mínimo e concorrente real.                                                                   |
+| B  | Mesmo harness + Nomos, mantendo controles independentes         | Governança especializada; prioridade inicial de avaliação, não adoção definitiva.                     |
+| C  | CodeAF nativo, com verificação independente                     | Alternativa de consolidação de execução e engenharia coordenada.                                      |
+| D  | AgentField + executor substituível, com controles independentes | Coordenação modular; condicionada a ganho real de coordenação.                                        |
+| R1 | AgentField + SWE-AF                                             | Alternativa integrada de reserva; possível substituição de responsabilidades, não camada obrigatória. |
+| R2 | Junco                                                           | Alternativa integrada de reserva; compatibilidade operacional ainda precisa ser demonstrada.          |
+
+Não foi aprovada a composição obrigatória AgentField + CodeAF + harness externo + Nomos. A sugestão inicial AgentField + Pi + Nomos foi revista. Não há prova de que a arquitetura mínima vença a integrada, ou vice-versa. O melhor argumento contra o mínimo é que ele pode transferir planejamento, revisão, dependências e recuperação ao operador; a estrutura mais complexa pode reduzir custo total mesmo com inferência maior.
+
+## 3. Projetos externos selecionados
+
+| Projeto                                                                | Responsabilidade                                                             | Situação                                                        |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [CodeAF](https://github.com/Agent-Field/CodeAF)                        | Execução especializada, planejamento, verificação, coordenação de engenharia | Candidato central; prioridade operacional mais recente.         |
+| [Nomos](https://github.com/mgantlett/nomos)                            | Governança e verificação determinística                                      | Candidato; eficácia inconclusiva; NO-GO obrigatório preservado. |
+| [AgentField](https://github.com/Agent-Field/agentfield)                | Orquestração, estado, coordenação                                            | Candidato central; HOLD para adoção, não rejeição universal.    |
+| [SWE-AF](https://github.com/Agent-Field/SWE-AF)                        | Fábrica de engenharia integrada                                              | Reserva.                                                        |
+| [Junco](https://github.com/microsoft/junco)                            | Coordenação, isolamento, verificação                                         | Reserva.                                                        |
+| [Microsoft AGT](https://github.com/microsoft/agent-governance-toolkit) | Governança alternativa                                                       | Reserva comparativa ao Nomos.                                   |
+
+Alternativas examinadas sem aprovação definitiva: Agyn, icat-agent, BOAD, Agentless, TAP, OPA, Orchestrate, SuperHarness, multi-agents, AgentBridge, VeriHarness. O VeriHarness SKZL teve NO-GO nas condições do estudo citado, não rejeição universal; distinguir de VeriHarness do Google. Não presumir que a lista seja exaustiva. Um candidato novo pode entrar se evidências relevantes alterarem uma decisão concreta.
+
+### Harnesses — decisão explicitamente suspensa
+
+- [angelX](https://github.com/newjordan/angelX)
+- [Pi](https://github.com/earendil-works/pi)
+- [OpenCode v2](https://github.com/anomalyco/opencode)
+- CodeAF / senior-dev (também candidato de engenharia integrada)
+- Codex e Claude Code como referências comparativas, sem excluir outros candidatos.
+
+A prioridade inicial por Pi não foi consolidada como escolha. Não escolher executor por familiaridade, investimento anterior ou resultado isolado. CodeAF pode exercer mais de uma responsabilidade e não deve ser tratado automaticamente como complemento de outro harness.
+
+## 4. Evidências externas a preservar e verificar quando decisórias
+
+| Fonte                                                                                                | Resultado histórico reportado / limite                                                                                                                                    |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [FrontierHarness Arena](https://arena.frontierharness.org/)                                          | DeepSeek V4.1 Flash: angelX 92%, OpenCode v2 89%, Nomos 87%, Pi 78%. Submissões comunitárias angelX/Nomos; não universalizar.                                             |
+| [FrontierHarness Eval](https://frontierharness.org/)                                                 | Comparações de execução, eficiência e qualidade. Não misturar protocolos Arena/Eval.                                                                                      |
+| [DeepSWE — benchmark CodeAF](https://github.com/Agent-Field/CodeAF/tree/dev/docs/benchmarks/deepswe) | senior-dev 62/113 (54,9%), CPA US$ 0,399; mini-SWE-agent 56/113, CPA US$ 0,77; resultados reportados com mesmo modelo. Mede executor especializado, não fábrica completa. |
+| [Terminal-Bench](https://www.tbench.ai/)                                                             | Capacidade operacional em tarefas de terminal; diferenças de infraestrutura, versões e orçamento precisam ser controladas.                                                |
+| [SWE-bench](https://www.swebench.com/)                                                               | Resolução de issues reais; não equivale a funcionalidades completas.                                                                                                      |
+| [TraceTrial-Bench](https://github.com/TraceLite-AI/TraceTrial-Bench#community-runs)                  | Evidência comunitária de governança/qualidade do Nomos com ressalvas metodológicas; não replicação independente.                                                          |
+| [CooperBench / Junco](https://github.com/microsoft/junco)                                            | Resultado reportado de 38/50 e CPA US$ 0,55; não prova ganho universal de colaboração.                                                                                    |
+
+Outras referências da investigação: FeatureBench, SWE-bench Pro, SlopCodeBench, SpecBench, AgentDojo, literatura sobre Agentless, colaboração e decomposição adaptativa. Não misturar resultados de tarefas, modelos, budgets, métricas ou avaliadores distintos. Para uso decisório, reabrir a fonte original e registrar data, versão, modelo, tarefas, orçamento, repetições, avaliador, custo e independência. Não tratar números históricos acima como verificados hoje, significativos estatisticamente ou replicados. Não utilizar notas subjetivas anteriores como benchmark.
+
+## 5. Estado após correção do isolamento
+
+- G01: classificação aceita INCONCLUSIVO quanto à eficácia do Nomos; NO-GO para adoção obrigatória por benefício não demonstrado. Não afirmar inferioridade. Os experimentos baseados em outro repositório não fundamentam a arquitetura do PETC.
+- G02: demonstração histórica restrita ao isolamento básico de Git; não demonstra que ferramentas especializadas de coordenação são desnecessárias. Não utilizar como evidência decisória do PETC.
+- G03: INCONCLUSIVO. A comparação `codeaf do` vs `codeaf exec` é uma hipótese operacional útil para isolar o benefício incremental da engenharia coordenada dentro do CodeAF. Não prova superioridade sobre outros harnesses. O handoff anterior `PETC_G03_HANDOFF_WSL.md`, que usava tarefas históricas do projeto externo, está suspenso e não deve ser executado. A investigação de CodeAF pode prosseguir exclusivamente com benchmark público adequado ou tarefas próprias do PETC, sem cruzamento de repositórios pessoais.
+- A classificação administrativa NO-GO para obrigatoriedade não impede reavaliação mediante evidência externa pertinente ou validação específica do PETC. Nenhuma arquitetura foi aprovada como vencedora.
+
+## 6. Regras de continuidade
+
+Antes de qualquer experimento, responder: (1) qual incerteza relevante; (2) qual decisão muda; (3) o que já se sabe; (4) se as alternativas são distinguíveis; (5) decisões diante de resultados positivo, negativo e inconclusivo; (6) se existe método de menor custo ou maior valor informacional. Se não discrimina decisão, não executar.
+
+Comparar qualidade e entregas aceitas, tempo, tokens, raciocínio quando disponível, custos de execução/planejamento/verificação/reparação/coordenação, retrabalho, intervenção humana e manutenção. Controlar estado inicial, modelo, esforço, ferramentas, orçamento e avaliador. Custo por entrega aceita = custo total atribuível / número de entregas aceitas; sem entregas aceitas, CPA indefinido. Separar custos de assinatura, consumo de franquia, custo marginal e custo humano; não inventar medições. Exigir critérios de aceitação independentes, não apenas o veredito do próprio agente. Não extrapolar tarefa única nem esconder regressões críticas em médias.
+
+Decisões possíveis: MANTER, CORRIGIR, ABANDONAR, INCONCLUSIVO. Desconsiderar custo afundado; formular argumento contrário forte; registrar limitações; priorizar objetivo final. Reabrir decisões somente com evidências novas e relevantes. Não realizar pesquisa ampla novamente nem testes periféricos por conveniência do ambiente.
+
+## 7. Próxima ação autorizada pelo contexto
+
+Retomar a avaliação do CodeAF como candidato central, partindo das referências públicas e de requisitos exclusivos do PETC. Refinar somente a incerteza que altere a escolha arquitetural, sem escolher harness definitivo antecipadamente. Aproveitar benchmarks externos comparáveis antes de repetir experimentos; se insuficientes, propor a menor avaliação operacional com tarefas públicas ou próprias do PETC e critérios independentes. Confirmar compatibilidade Windows/WSL e autenticação efetiva, sem inferência adicional paga. Se bloqueado, identificar a menor ação humana indispensável e manter INCONCLUSIVO. Não executar o protocolo anterior de outro projeto.
+
+## 8. Limites deste handoff
+
+Consolidação histórica, não nova revisão sistemática nem verificação atual de rankings. A lista de quatro configurações deriva dos três finalistas explicitamente registrados na etapa 26 mais o concorrente de consolidação CodeAF, posteriormente formalizado na comparação. Não se afirma que sejam as únicas alternativas existentes ou que alguma tenha vencido. A escolha de organizar as opções em A–D/R1–R2 é editorial. Nenhum repositório foi alterado e nenhum teste ou inferência foi executado para gerar este documento.
+
+---
+
+## PETC G03 | Evidências e bloqueios em 16/12/2026
+
+**Decisão — manter como candidato. Suspender a premissa de economia comprovada.** A eficácia da coordenação continua inconclusiva. Este adendo acompanha o protocolo v1.0.
+
+## V0 parcial
+
+O ambiente disponível é Linux x86_64 remoto. O diagnóstico não encontrou CodeAF no PATH nem em ~/.codeaf/bin. Sem acesso ao WSL do operador. Nenhuma instalação, autenticação, execução de tarefa ou cobrança. O diagnóstico anexo consulta versão e ajuda em ambiente temporário sem herdar credenciais. Nenhuma chave deve ser compartilhada. Uma modalidade ausente da ajuda requer confirmação adicional.
+
+Segundo o [contrato](https://github.com/Agent-Field/CodeAF/blob/dev/docs/HEADLESS.md), exec pode exceder o orçamento de tokens durante a finalização. Em do, fixar explicitamente os modelos de execução, planejamento e verificação. Não presumir que a conexão Codex documentada no [README](https://github.com/Agent-Field/CodeAF) cubra as três modalidades. Não liberar tarefas enquanto houver incerteza de cobrança. Confirmar limites e observabilidade do senior-dev na versão instalada. Isolamento e reversão locais seguem pendentes.
+
+## Auditoria externa anterior à execução
+
+[Agregados](https://github.com/Agent-Field/CodeAF/blob/dev/docs/benchmarks/deepswe/arms.csv) e [tentativas](https://github.com/Agent-Field/CodeAF/tree/dev/docs/benchmarks/deepswe/2026-09-12-harness-comparison-v4-flash/tasks) consultados na branch dev. Campanha de setembro de 2026 com DeepSeek V4 Flash 0731 via OpenRouter. Verificador DeepSWE 0b9fabb. Limite de três horas por tarefa. Publicação dos desenvolvedores, anterior à integração do senior-dev no CodeAF. Sem replicação independente.
+
+Conferi os mesmos 113 IDs únicos por arquivo e contei reward igual a 1. Somei cost_usd sem imputar campos ausentes e comparei com openrouter_spend_usd. Valores em dólares.
+
+| Executor | Resolvidas | Agregado | Soma por tentativa | CPA agregado | CPA pela soma |
+|---|---:|---:|---:|---:|---:|
+| senior-dev | 62 | 24,73 | 48,520068 | 0,399 | 0,783 |
+| mini-swe-agent | 56 | 43,09 | 43,089955 | 0,769 | 0,769 |
+| Codex | 51 | 42,23 | 40,605986 em 112 linhas | 0,828 | indefinido para a campanha completa |
+
+O agregado indica economia de 48,2% frente ao mini-swe-agent. As linhas indicam custo por resolução cerca de 1,7% maior. A origem da diferença de US$ 23,79 permanece sem conciliação. Não assumir que custo registrado por tentativa representa faturamento. Para encerrar essa pendência, obter conciliação por identificador de chamada com o faturamento ou metodologia publicada que explique a diferença.
+
+O senior-dev resolveu sozinho 29 tarefas frente a 23 exclusivas do mini-swe-agent. Ambos resolveram 33 e falharam em 28. McNemar exato bilateral sobre 52 discordâncias, p ≈ 0,488, sob hipótese de pares independentes. O resultado não demonstra superioridade nem equivalência. A campanha não compara exec e do, nem mede trabalho humano.
+
+## V1 e V2 bloqueadas | 0 de 12 execuções
+
+Proposta de referência M0 — Codex CLI se puder operar com o mesmo modelo e orçamento. A escolha ocorreu após ver a campanha pública. Usar tarefas inéditas para confirmação, sem escolher exemplos pelo desfecho observado. Preservar a seleção prévia M1/T1, M2/T2, M3/T3. Proposta de equivalência econômica — diferença absoluta de CPA até 5% com a mesma qualidade e referência positiva. Se não houver CPA comparável, reportar tempo humano e consumo separadamente.
+
+Antes de iniciar, fixar três enunciados, commits e verificadores independentes, versão, modelo, orçamento e regra de intervenção. Não liberar V2 até haver um candidato viável em V1. Nenhum resultado público conta como execução do piloto.
+
+
+---
+
+## PETC · G03 — Protocolo mínimo de validação do CodeAF
+
+**16 de dezembro de 2026 · Versão 1.0 · Piloto proposto, ainda sem execuções**
+
+**G03 permanece inconclusivo.** A primeira decisão é verificar se o CodeAF funciona no ambiente pretendido. A segunda é descobrir em quais tarefas a coordenação melhora o resultado. A terceira é determinar se vale a pena adotar o produto frente a um executor externo.
+
+## 1. Decisão provisória e limites
+
+Priorizar o CodeAF original no Windows com WSL. Avaliar o uso de `senior-dev` como padrão, `exec` para tarefas simples e `do` quando houver dependências que justifiquem coordenação. Escolher a modalidade manualmente durante o piloto. Manter Git, testes e CI independentes para permitir a troca do executor.
+
+O [DeepSWE publicado pelo CodeAF](https://github.com/Agent-Field/CodeAF/tree/dev/docs/benchmarks/deepswe) motivou a seleção do executor especializado. O estudo não estabelece o benefício da coordenação nem o desempenho com os provedores pretendidos. Consultar o [contrato de execução](https://github.com/Agent-Field/CodeAF/blob/dev/docs/HEADLESS.md) e conferir os parâmetros da versão instalada.
+
+- **Gasto adicional autorizado com inferência — R$ 0.** Registrar o consumo de franquia separadamente. Se a forma de cobrança for incerta, interromper antes de enviar uma tarefa.
+- Usar apenas tarefas públicas ou próprias do PETC. Preservar o ambiente principal, sem alterações globais, operações destrutivas ou exposição de credenciais.
+- Reutilizar o terminal, Git, cópias isoladas, testes existentes, CI disponível e saídas nativas. Dispensar inicialmente forks, adaptadores, roteadores próprios e serviços adicionais de governança ou orquestração.
+- Manter requisitos, testes, resultados e alterações em formatos portáveis. Para reverter, interromper o uso da ferramenta e retomar o executor individual sobre o mesmo código validado.
+
+## 2. V0 — Verificar viabilidade sem inferência
+
+| Verificação | Evidência a registrar | Estado |
+|---|---|---|
+| Windows e WSL | Distribuição, arquitetura, versão e inicialização do CodeAF | Pendente |
+| Modalidades | Comandos disponíveis e limites de cada um na versão instalada | Pendente |
+| Autenticação | Provedor, modalidade coberta e confirmação de sessão sem revelar segredos | Pendente |
+| Modelo | Identificador e possibilidade de fixar executor, planejador e verificador | Pendente |
+| Consumo | Cobrança, franquia, limites de tempo e mecanismo de interrupção | Pendente |
+| Observabilidade | Como recuperar resultado, falhas, uso e alterações | Pendente |
+| Isolamento e reversão | Cópia descartável e ambiente principal preservado | Pendente |
+
+Preferir OpenAI ou Anthropic se compatíveis. Escolher um único provedor e modelo para a comparação controlada. Uma sessão autenticada não comprova que todas as modalidades podem executar inferência. Se faltar confirmação, registrar a limitação e bloquear apenas os testes afetados.
+
+**Saída de V0** — avançar somente nas modalidades viáveis com custo controlado. Se faltar um requisito indispensável, registrar o bloqueio e a menor correção possível.
+
+## 3. V1 e V2 — Comparação pareada
+
+Antes de executar, selecionar três tarefas com verificadores independentes. Registrar a origem pública ou do PETC, o commit inicial, o enunciado, os arquivos permitidos, os testes de aceitação e o orçamento. Escolher M0 e a regra de seleção de modalidade antes de observar resultados.
+
+| Tarefa | Perfil | Mudança de decisão possível |
+|---|---|---|
+| T1 | Defeito localizado com teste de regressão | Manter execução simples se entregar qualidade equivalente com menor custo |
+| T2 | Funcionalidade em vários arquivos | Verificar se a especialização diminui reparos |
+| T3 | Funcionalidade com dependências e risco de regressão | Verificar se a coordenação reduz intervenção sem degradar qualidade |
+
+| Etapa | Modalidade | Comparação | Execuções previstas |
+|---|---|---|---:|
+| V1 | M1 · CodeAF exec | Referência interna individual | 3 |
+| V1 | M2 · CodeAF senior-dev | Especialização frente a M1 | 3 |
+| V1 | M3 · CodeAF do | Coordenação frente a M2 e M1 | 3 |
+| V2 | M0 · Executor externo individual a definir | Alternativa independente frente à estratégia CodeAF | 3 |
+
+**Total de até 12 execuções no piloto.** V2 só faz sentido se V1 mantiver o produto como candidato. Sem M0, limitar as conclusões às modalidades internas. O PETC ainda não tem uma referência histórica medida. M0 será uma referência experimental contemporânea.
+
+**Regra seletiva proposta para testar** — usar M1 em T1, M2 em T2 e M3 em T3. Comparar essa combinação com M0 e com cada modalidade fixa nas mesmas tarefas. Reaproveitar as execuções de V1. Escolher depois o melhor resultado de cada tarefa superestimaria o benefício da seleção.
+
+### Procedimento por execução
+
+1. Restaurar uma cópia isolada do mesmo commit, sem memória compartilhada. Verificar os testes iniciais e registrar falhas preexistentes.
+2. Manter enunciado, permissões, esforço, orçamento total, tempo máximo e avaliador equivalentes. Alternar a ordem das modalidades entre tarefas.
+3. Registrar versões, modelos efetivos por função, tempo, consumo, intervenções e reparos. Incluir planejamento, verificação e tentativas malsucedidas. Se os modelos divergirem, comparar as configurações completas e evitar atribuir a diferença exclusivamente à coordenação.
+4. Inspecionar o diff e executar os testes independentes. Guardar evidências sem segredos. Registrar o motivo de cada reprovação.
+5. Se for necessário repetir uma execução, preservar o registro original e justificar a repetição antes de ampliar o piloto.
+
+## 4. Aceitação e comparação econômica
+
+Aceitar somente entregas reproduzíveis que cumpram os requisitos, passem nos testes independentes e na revisão de escopo, sem regressões críticas, alterações indevidas ou manipulação dos testes. Avaliar a qualidade separadamente da disponibilidade de dados econômicos. Dados ausentes deixam a comparação correspondente inconclusiva.
+
+**CPA = custo total atribuível de todas as tentativas ÷ número de entregas aceitas.**
+
+Somar inferência, infraestrutura, trabalho humano, manutenção e retrabalho sem contar a mesma despesa duas vezes. Separar assinatura, franquia e custo marginal. Sem valor-hora acordado, apresentar minutos humanos e custo monetário separadamente. Sem entregas aceitas, o CPA fica indefinido. Comparar também taxa de aceitação, tempo até aceitação, reparos e falhas críticas.
+
+**Ganho de CPA (%) = 100 × (CPA da referência − CPA do candidato) ÷ CPA da referência.** Aplicar apenas com ambos os CPAs definidos e referência positiva. Se a referência custar zero, reportar diferenças absolutas.
+
+| Sinal observado | Decisão proposta |
+|---|---|
+| Qualidade equivalente e CPA pelo menos 15% menor | Manter para confirmação |
+| Qualidade e CPA equivalentes, com pelo menos 25% menos minutos humanos | Manter para confirmação |
+| Qualidade superior com custo adicional | Quantificar o ganho e justificar o custo antes de adotar |
+| Resultado equivalente sem ganho material | Preferir a opção mais simples |
+| Maior custo sem compensação demonstrável | Abandonar a modalidade na classe avaliada |
+| Falha operacional corrigível | Corrigir e reavaliar o ponto afetado |
+| Evidência contraditória ou incompleta | Manter inconclusivo |
+
+Os limites de 15% e 25% são propostas gerenciais. Definir a tolerância de equivalência de CPA antes da primeira execução. Comparar cada tarefa e o conjunto, sem ocultar regressões em médias. Uma tarefa por perfil permite triagem. Para confirmar superioridade, repetir em novas tarefas representativas e verificar se o ganho persiste.
+
+## 5. Condições de interrupção
+
+- **Imediata** — risco de cobrança adicional, perda de controle de consumo, exposição de credenciais, alterações destrutivas, violação de escopo ou falha crítica de integridade.
+- **Operacional** — autenticação incompatível ou requisito indispensável ausente. Suspender a modalidade afetada.
+- **Econômica** — custo recorrente sem ganho compensatório ou custo da próxima avaliação superior ao valor da informação esperada.
+- **Metodológica** — ausência de avaliador independente, comparação inválida ou tarefa incapaz de alterar uma decisão. Corrigir o desenho antes de continuar.
+
+Suspender M3 preserva a possibilidade de aproveitar M1 ou M2. Reabrir governança ou orquestração externa somente diante de uma deficiência concreta e documentada.
+
+## 6. Registro preenchível
+
+O travessão indica dado pendente. Usar zero apenas para medições efetivamente nulas.
+
+| Tarefa | Modo | Aceita? | Tempo total | Min humanos | Reparos | Custo | Evidência ou falha |
+|---|---|---|---|---|---|---|---|
+| T1 | M1 | — | — | — | — | — | — |
+| T1 | M2 | — | — | — | — | — | — |
+| T1 | M3 | — | — | — | — | — | — |
+| T1 | M0 | — | — | — | — | — | — |
+| T2 | M1 | — | — | — | — | — | — |
+| T2 | M2 | — | — | — | — | — | — |
+| T2 | M3 | — | — | — | — | — | — |
+| T2 | M0 | — | — | — | — | — | — |
+| T3 | M1 | — | — | — | — | — | — |
+| T3 | M2 | — | — | — | — | — | — |
+| T3 | M3 | — | — | — | — | — | — |
+| T3 | M0 | — | — | — | — | — | — |
+
+Para cada linha, anexar o identificador da execução, data, commit, versão, provedor, modelos por função, esforço, limites, tokens de entrada, saída e raciocínio quando disponíveis, consumo de franquia, composição dos custos, diff, resultado dos testes e justificativa de intervenções.
+
+### Encerramento do piloto
+
+- **Viabilidade V0** — pendente.
+- **Especialização M2 frente a M1** — inconclusiva.
+- **Coordenação M3 frente a M2** — inconclusiva.
+- **Estratégia seletiva frente a M0 e às modalidades fixas** — inconclusiva.
+- **Decisão por perfil** — preencher com MANTER, CORRIGIR, ABANDONAR ou INCONCLUSIVO.
+- **Limitações, evidência contrária e condição para reabertura** — preencher após avaliação.
+
+
+## Diagnóstico opcional para V0 no WSL
+
+```bash
+#!/usr/bin/env bash
+set -u
+echo "PETC V0 | diagnostico local sem tarefas"
+if grep -qi microsoft /proc/sys/kernel/osrelease; then echo WSL=sim; else echo WSL=nao_confirmado; fi
+uname -smr
+git --version
+bin=$(type -P codeaf || true)
+if [[ -z "$bin" && -x "$HOME/.codeaf/bin/codeaf" ]]; then bin="$HOME/.codeaf/bin/codeaf"; fi
+if [[ -z "$bin" ]]; then echo "BLOQUEIO: CodeAF ausente no PATH e no destino padrao"; exit 2; fi
+bin=$(realpath "$bin") || exit 2
+sha256sum "$bin" | cut -d' ' -f1
+work=$(mktemp -d) || exit 3
+trap 'rmdir "$work" 2>/dev/null || true' EXIT
+cd "$work" || exit 3
+probe() {
+ env -i PATH="/usr/bin:/bin" HOME="$work" CODEAF_TELEMETRY=off CODEAF_MODEL_POOL=off timeout 8 "$bin" "$@" </dev/null 2>&1
+}
+probe --version | grep -Eo 'v?[0-9]+\.[0-9]+\.[0-9]+' | head -1
+help=$(probe --help) || { echo "Ajuda indisponivel"; exit 4; }
+for mode in exec senior-dev do connect; do
+ if grep -Eq "(^|[[:space:]])$mode([[:space:]]|$)" <<<"$help"; then
+ echo "$mode listado"
+ else echo "$mode nao confirmado pela ajuda"; fi
+done
+echo "Autenticacao, cobertura e cobranca pendentes. Nenhuma tarefa enviada."
+```
