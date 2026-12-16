@@ -1,4 +1,4 @@
-name: PETC G01 - Nomos incremental governance
+name: PETC G01 - Nomos ratchet correction
 on:
   push:
     branches: [experiment/nomos-g01-20261216]
@@ -74,6 +74,9 @@ jobs:
           export NOMOS_HOME="$RUNNER_TEMP/petc-nomos-home"
           run_check baseline nomos-version env HOME="$NOMOS_HOME" "$NOMOS" --version
           run_check baseline nomos-help env HOME="$NOMOS_HOME" "$NOMOS" verify --help
+          run_check baseline nomos-init env HOME="$NOMOS_HOME" "$NOMOS" init --local -d .
+          test "$LAST_RC" -eq 0
+          test -z "$(git status --porcelain)"
           run_check baseline nomos env HOME="$NOMOS_HOME" "$NOMOS" verify --pr --base-ref "$BASE" --pr-output "$OUT/baseline-nomos.md"
           git status --porcelain > "$OUT/baseline-post-nomos-status.txt"
           # Independent clones: no edits or commits in the actual ARL repository.
@@ -83,6 +86,11 @@ jobs:
             git clone --no-hardlinks "$SOURCE" "$TARGET"
             cd "$TARGET"
             git switch -c "feat/petc-$CASE" "$BASE"
+            NOMOS_HOME="$RUNNER_TEMP/petc-nomos-home-$CASE"
+            mkdir -p "$NOMOS_HOME"
+            run_check "$CASE" nomos-init env HOME="$NOMOS_HOME" "$NOMOS" init --local -d .
+            test "$LAST_RC" -eq 0
+            test -z "$(git status --porcelain)"
             export CASE
             python - <<'PY'
           import os
@@ -100,7 +108,8 @@ jobs:
             git diff --check
             git diff > "$OUT/$CASE.diff"
             git add tests/test_provider_guard.py
-            git -c user.name=PETC -c user.email=petc@example.invalid commit -m "Controlled $CASE probe"
+            # Create the controlled test input without invoking local hooks; this experiment measures the explicit PR verifier, not pre-commit enforcement.
+            git -c core.hooksPath=/dev/null -c user.name=PETC -c user.email=petc@example.invalid commit -m "Controlled $CASE probe"
             git rev-parse HEAD > "$OUT/$CASE-commit.txt"
             git show --stat --oneline HEAD
             run_check "$CASE" harness python scripts/harness.py
