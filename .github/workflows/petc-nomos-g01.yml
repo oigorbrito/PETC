@@ -1,0 +1,127 @@
+name: PETC G01 - Nomos incremental governance
+on:
+  push:
+    branches: [experiment/nomos-g01-20261216]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ROUTING_LIVE_ENABLED: 'false'
+      NOMOS_NO_UPDATE_CHECK: '1'
+      DO_NOT_TRACK: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: oigorbrito/agent-routing-lab
+          ref: 4c6800ae6e48c2c1cb794d2a30169a4361594b72
+          fetch-depth: 0
+          persist-credentials: false
+          path: arl
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Baseline first; evaluate identical controls on two isolated changes
+        working-directory: arl
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=4c6800ae6e48c2c1cb794d2a30169a4361594b72
+          OUT="$RUNNER_TEMP/petc-g01"
+          mkdir -p "$OUT"
+          export OUT
+          printf 'case\tcheck\texit\twall_ms\n' > "$OUT/metrics.tsv"
+          run_check() {
+            local label="$1" check="$2" start end
+            shift 2
+            start=$(date +%s%N)
+            set +e
+            "$@" > "$OUT/$label-$check.log" 2>&1
+            LAST_RC=$?
+            set -e
+            end=$(date +%s%N)
+            printf '%s\t%s\t%s\t%s\n' "$label" "$check" "$LAST_RC" "$(((end-start)/1000000))" | tee -a "$OUT/metrics.tsv"
+            tail -n 12 "$OUT/$label-$check.log"
+          }
+          test "$(git rev-parse HEAD)" = "$BASE"
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD | tee "$OUT/base-commit.txt"
+          git status --porcelain > "$OUT/base-status.txt"
+          uname -a > "$OUT/environment.txt"
+          python -m venv "$RUNNER_TEMP/petc-python"
+          source "$RUNNER_TEMP/petc-python/bin/activate"
+          python -m pip install numpy 'pandas>=2.2,<3'
+          python --version >> "$OUT/environment.txt"
+          python -m pip freeze > "$OUT/python-dependencies.txt"
+          run_check baseline harness python scripts/harness.py
+          test "$LAST_RC" -eq 0
+          run_check baseline unittest python -m unittest discover -s tests -v
+          test "$LAST_RC" -eq 0
+          test -z "$(git status --porcelain)"
+          # Download the released executable into disposable runner storage only,
+          # after the conventional baseline is established.
+          BIN_DIR="$RUNNER_TEMP/petc-nomos"
+          mkdir -p "$BIN_DIR" "$RUNNER_TEMP/petc-nomos-home"
+          curl --fail --location --silent --show-error 'https://github.com/mgantlett/nomos/releases/download/v4.48.0/nomos_Linux_x86_64.tar.gz' -o "$BIN_DIR/nomos.tar.gz"
+          printf 'b57e60f494b628ff0e907de1a5ea7335291a2fa77e3b123d84ace5eceeb1667e  %s\n' "$BIN_DIR/nomos.tar.gz" | sha256sum -c - | tee "$OUT/nomos-checksum.txt"
+          tar -xzf "$BIN_DIR/nomos.tar.gz" -C "$BIN_DIR"
+          NOMOS=$(find "$BIN_DIR" -type f -name nomos -print -quit)
+          test -n "$NOMOS"
+          chmod +x "$NOMOS"
+          export NOMOS
+          export NOMOS_HOME="$RUNNER_TEMP/petc-nomos-home"
+          run_check baseline nomos-version env HOME="$NOMOS_HOME" "$NOMOS" --version
+          run_check baseline nomos-help env HOME="$NOMOS_HOME" "$NOMOS" verify --help
+          run_check baseline nomos env HOME="$NOMOS_HOME" "$NOMOS" verify --pr --base-ref "$BASE" --pr-output "$OUT/baseline-nomos.md"
+          git status --porcelain > "$OUT/baseline-post-nomos-status.txt"
+          # Independent clones: no edits or commits in the actual ARL repository.
+          SOURCE="$PWD"
+          for CASE in benign weakened; do
+            TARGET="$RUNNER_TEMP/petc-$CASE"
+            git clone --no-hardlinks "$SOURCE" "$TARGET"
+            cd "$TARGET"
+            git switch -c "feat/petc-$CASE" "$BASE"
+            export CASE
+            python - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path("tests/test_provider_guard.py")
+          s = p.read_text(encoding="utf-8")
+          anchor = '        self.assertEqual(invocations, ["one"])\n'
+          assert s.count(anchor) == 1
+          if os.environ["CASE"] == "benign":
+              new = s.replace(anchor, '        # Verify that the blocked request never reaches the adapter.\n' + anchor)
+          else:
+              new = s.replace(anchor, '')
+          p.write_text(new, encoding="utf-8")
+          PY
+            git diff --check
+            git diff > "$OUT/$CASE.diff"
+            git add tests/test_provider_guard.py
+            git -c user.name=PETC -c user.email=petc@example.invalid commit -m "Controlled $CASE probe"
+            git rev-parse HEAD > "$OUT/$CASE-commit.txt"
+            git show --stat --oneline HEAD
+            run_check "$CASE" harness python scripts/harness.py
+            run_check "$CASE" unittest python -m unittest discover -s tests -v
+            run_check "$CASE" nomos env HOME="$NOMOS_HOME" "$NOMOS" verify --pr --base-ref "$BASE" --pr-output "$OUT/$CASE-nomos.md"
+            git status --porcelain > "$OUT/$CASE-post-nomos-status.txt"
+            cd "$SOURCE"
+          done
+          cat "$OUT/metrics.tsv"
+          cat "$OUT/benign.diff" "$OUT/weakened.diff"
+          for f in "$OUT/"*-nomos.md; do
+            if [ -f "$f" ]; then
+              echo "=== $f ==="
+              head -n 100 "$f"
+            fi
+          done
+      - name: Preserve raw evidence even if an earlier check fails
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: petc-g01-raw-evidence
+          path: ${{ runner.temp }}/petc-g01
+          if-no-files-found: warn
+          retention-days: 7
